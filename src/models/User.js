@@ -1,43 +1,9 @@
-const { types } = require('joi')
-const mongoose=require('mongoose')
-
-const userSchema=new mongoose.Schema({
-name:{
-    type:String,
-    required:true,
-    trim:true
-},
-email:{
-    type:String,
-    required:true,
-    unique:true,
-    lowercase:true,
-     trim:true
-},
-password:{
-    type:String,
-    required:true,
-    minlength:6
-},
- phone: {
-            type: String,
-            trim: true
-        },
-role:{
-    type:String,
-    enum:["customer","restaurant","rider","admin"],
-    default:"customer"
-},
-isActive :{
-    type:Boolean,
-    default:true
-},
-
-},
-{
-    timestamps:true
-})
-
-const User=mongoose.model("User",userSchema);
-
-module.exports=User;
+const mongoose = require("mongoose");
+const schema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, select: false },
+  role: { type: String, enum: ["customer", "restaurant", "rider", "admin"], required: true },
+  active: { type: Boolean, default: true }
+}, { timestamps: true });
+module.exports = mongoose.model("User", schema);

@@ -1,100 +1,16 @@
-
 const mongoose = require("mongoose");
-
-const orderSchema = new mongoose.Schema(
-    {
-        customer: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-            required: true
-        },
-
-        restaurant: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "User",
-            required: true
-        },
-
-        items: [
-            {
-                name: {
-                    type: String,
-                    required: true
-                },
-                quantity: {
-                    type: Number,
-                    required: true,
-                    min: 1
-                },
-                price: {
-                    type: Number,
-                    required: true,
-                    min: 0
-                }
-            }
-        ],
-
-        totalAmount: {
-            type: Number,
-            required: true,
-            min: 0
-        },
-
-        deliveryAddress: {
-            type: String,
-            required: true
-        },
-
-        deliveryLocation: {
-            type: {
-                type: String,
-                enum: ["Point"],
-                default: "Point"
-            },
-            coordinates: {
-                type: [Number],
-                required: true
-            }
-        },
-
-        assignedRider: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "Rider",
-            default: null
-        },
-
-        status: {
-            type: String,
-            enum: [
-                "placed",
-                "pending_dispatch",
-                "assigned",
-                "picked_up",
-                "delivered",
-                "cancelled"
-            ],
-            default: "placed"
-        },
-
-        paymentStatus: {
-            type: String,
-            enum: ["pending", "paid", "failed", "refunded"],
-            default: "pending"
-        },
-
-        idempotencyKey: {
-            type: String,
-            unique: true,
-            sparse: true
-        }
-    },
-    {
-        timestamps: true
-    }
-);
-
-orderSchema.index({ deliveryLocation: "2dsphere" });
-orderSchema.index({ customer: 1, createdAt: -1 });
-orderSchema.index({ assignedRider: 1, status: 1 });
-
-module.exports = mongoose.model("Order", orderSchema);
+const schema = new mongoose.Schema({
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  restaurant: { type: mongoose.Schema.Types.ObjectId, ref: "Restaurant", required: true },
+  items: [{ name: String, quantity: { type: Number, min: 1 }, price: { type: Number, min: 0 } }],
+  total: { type: Number, required: true },
+  status: { type: String, enum: ["PLACED","ACCEPTED","READY","PICKED_UP","DELIVERED","CANCELLED"], default: "PLACED" },
+  rider: { type: mongoose.Schema.Types.ObjectId, ref: "Rider", default: null },
+  idempotencyKey: { type: String, required: true },
+  paymentStatus: { type: String, enum: ["PENDING","PAID","FAILED"], default: "PENDING" },
+  dispatchState: { type: String, enum: ["IDLE","QUEUED","OFFERED","ASSIGNED","EXHAUSTED"], default: "IDLE" },
+  delayReason: String,
+  estimatedDeliveryAt: Date
+}, { timestamps: true });
+schema.index({ customer: 1, idempotencyKey: 1 }, { unique: true });
+module.exports = mongoose.model("Order", schema);

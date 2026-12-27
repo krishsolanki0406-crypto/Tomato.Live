@@ -1,51 +1,15 @@
-
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-
-const protect = async (req, res, next) => {
-    try {
-        const authHeader = req.headers.authorization;
-
-        if (!authHeader || !authHeader.startsWith("Bearer ")) {
-            return res.status(401).json({
-                success: false,
-                message: "Authentication token required"
-            });
-        }
-
-        const token = authHeader.split(" ")[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        const user = await User.findById(decoded.id).select("-password");
-
-        if (!user || !user.isActive) {
-            return res.status(401).json({
-                success: false,
-                message: "User not found or inactive"
-            });
-        }
-
-        req.user = user;
-        next();
-    } catch (error) {
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired token"
-        });
-    }
-};
-
-const authorize = (...roles) => {
-    return (req, res, next) => {
-        if (!req.user || !roles.includes(req.user.role)) {
-            return res.status(403).json({
-                success: false,
-                message: "Access denied"
-            });
-        }
-
-        next();
-    };
-};
-
-module.exports = { protect, authorize };
+async function auth(req, res, next) {
+  try {
+    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    if (!token) return res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Bearer token required" } });
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(payload.id);
+    if (!user || !user.active) return res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Invalid user" } });
+    req.user = user;
+    next();
+  } catch (e) { next(e.name === "JsonWebTokenError" || e.name === "TokenExpiredError" ? Object.assign(new Error("Invalid or expired token"), { status: 401, code: "UNAUTHORIZED" }) : e); }
+}
+const allow = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : next(Object.assign(new Error("Insufficient role"), { status: 403, code: "FORBIDDEN" }));
+module.exports = { auth, allow };

@@ -1,0 +1,96 @@
+openapi: 3.0.3
+info:
+  title: Tomato Live API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3008
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: Healthy }
+  /api/auth/register:
+    post:
+      summary: Register customer, restaurant, or rider
+      responses:
+        '201': { description: Created }
+  /api/auth/login:
+    post:
+      summary: Login and receive JWT
+      responses:
+        '200': { description: Authenticated }
+  /api/orders:
+    post:
+      summary: Create idempotent order
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201': { description: Created }
+  /api/orders/{id}:
+    get:
+      summary: Get order
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Order }
+  /api/orders/{id}/status:
+    post:
+      summary: Move order through legal state transitions
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Updated }
+  /api/orders/{id}/track:
+    get:
+      summary: Server-sent event tracking stream
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: text/event-stream }
+  /api/riders/{id}/location:
+    post:
+      summary: Rider location ping
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Updated }
+  /api/riders/{id}/offers:
+    get:
+      summary: List pending offers
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Offers }
+  /api/riders/{id}/offers/{offerId}/accept:
+    post:
+      summary: Accept rider offer
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Accepted }
+  /api/payments/webhook:
+    post:
+      summary: Verify payment webhook
+      responses:
+        '200': { description: Processed }
+  /api/eval/actors:
+    post:
+      summary: Evaluation actor factory (enable with EVAL_ACTORS_ENABLED)
+      responses:
+        '201': { description: Actors created }
+  /api/support/ask:
+    post:
+      summary: Order support grounded in persisted order data
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Answer }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
